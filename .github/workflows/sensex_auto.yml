@@ -1,0 +1,41 @@
+name: SENSEX Auto CSV
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 3-10 * * 1-5"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install indiaopt
+
+      - name: Fetch SENSEX data
+        run: python sensex_auto_csv.py
+
+      - name: Save CSV files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/public data/history
+          git diff --cached --quiet || (
+            git commit -m "Update SENSEX spot and option chain" &&
+            git push
+          )
+          
